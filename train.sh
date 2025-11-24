@@ -2,6 +2,9 @@
 set -euo pipefail
 set -x
 
+# Add user's local bin to PATH for ray command
+export PATH="$HOME/.local/bin:$PATH"
+
 usage () {
   echo "Usage: $0 -m MODEL -d DATASET -b TRAIN_BS -r ROLLOUTS \
 -n NODES -g GPUS_PER_NODE [-t TP] [-u USP] [-V VAL_BEFORE_TRAIN] DATA_DIR LOG_DIR" >&2
@@ -47,10 +50,21 @@ export VLLM_USE_V1=1
 export VLLM_ALLOW_LONG_MAX_MODEL_LEN=1
 export VLLM_ENGINE_ITERATION_TIMEOUT_S=100000000000
 
+# Set wandb API key if available, otherwise disable wandb
+if [ -n "${WANDB_API_KEY:-}" ]; then
+  export WANDB_API_KEY
+else
+  export WANDB_MODE=offline
+  echo "WARNING: WANDB_API_KEY not set, running wandb in offline mode"
+fi
+
+# Set default values for distributed training variables if not set
+MASTER_ADDR="${MASTER_ADDR:-localhost}"
+NODE_RANK="${NODE_RANK:-${RANK:-0}}"
+
 ray_init_timeout=300
 ray_port=6379
 HEAD_NODE_ADDRESS="${MASTER_ADDR}:${ray_port}"
-NODE_RANK="${NODE_RANK:-${RANK:-0}}"
 
 if [ "$NODE_RANK" -eq 0 ]; then
   ray start --head --port=${ray_port}
@@ -87,7 +101,7 @@ if [ "$NODE_RANK" -eq 0 ]; then
     actor_rollout_ref.actor.optim.lr=1e-6 \
     actor_rollout_ref.model.use_remove_padding=True \
     actor_rollout_ref.actor.loss_agg_mode=seq-mean-token-sum \
-    actor_rollout_ref.actor.ppo_mini_batch_size=8 \
+    actor_rollout_ref.actor.ppo_mini_batch_size=4 \
     actor_rollout_ref.actor.use_dynamic_bsz=False \
     actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu=1 \
     actor_rollout_ref.rollout.log_prob_use_dynamic_bsz=True \

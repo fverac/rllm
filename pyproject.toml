@@ -61,6 +61,7 @@ dependencies = [
     # Code evaluation
     "swebench",
     "e2b_code_interpreter",
+    "debug-gym",
 
     # Utilities
     "fire",

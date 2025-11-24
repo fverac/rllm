@@ -1031,11 +1031,13 @@ def safe_import(module_path, class_name):
 # Import environment classes
 ENV_CLASSES = {
     "swe": safe_import("rllm.env", "SWEEnv"),
+    "debug-gym": safe_import("rllm.debug_gym_env", "DebugGymSWEEnv"),
 }
 
 # Import agent classes
 AGENT_CLASSES = {
     "sweagent": safe_import("rllm.agent", "SWEAgent"),
+    "debug-gym-agent": safe_import("rllm.debug_gym_agent", "DebugGymSWEAgent"),
 }
 
 # Filter out None values for unavailable imports
